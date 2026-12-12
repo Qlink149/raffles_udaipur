@@ -53,7 +53,7 @@ _SEED_SPENDS: List[Dict[str, Any]] = [
         "leads_generated": 35,
         "conversions": 6,
         "period": "2026-Q1",
-        "campaign_name": "Property Expo 2026",
+        "campaign_name": "New Year's Eve 2027",
         "source": "seed",
     },
     {

@@ -22,5 +22,5 @@ async def list_agents():
 
 @router.get("/filters", response_model=List[Dict[str, Any]])
 async def list_filter_agents():
-    """Per-expo agents for Dashboard / AI Calling filters (includes past, non-dialable expos)."""
+    """Agents for Dashboard / AI Calling filters."""
     return list_expo_filter_agents()

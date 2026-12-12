@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { agentsAPI } from "../lib/api";
 
 /**
- * Per-expo agents for viewing filters (Dashboard, AI Calling). Unlike
- * useCallingAgents, this includes past expos that can no longer be dialed.
+ * Agents for viewing filters (Dashboard, AI Calling). Unlike useCallingAgents,
+ * this can include agents that can no longer be dialed.
  */
 export function useFilterAgents() {
   const [agents, setAgents] = useState([]);
