@@ -22,7 +22,7 @@ Passwords come from the env vars named in each entry (`SEED_PASSWORD_RAFFLES`, `
 
 ## Deploy
 
-- API: Render service `raffles-udaipur-api` (free plan, `render.yaml`), auto-deploys on push to `main`.
+- API: Render service `raffles-udaipur-api` (free plan, `render.yaml`). Render has no GitHub link, so pushes do not deploy it: trigger a deploy from the Render dashboard (Manual Deploy → Deploy latest commit) or `POST /v1/services/{id}/deploys`.
 - Frontend: Vercel (`frontend/vercel.json`), with `REACT_APP_BACKEND_URL` pointing at the API.
 
 Keep the API process always-on. A sleeping free host will drop background CSV jobs and inbound webhooks.
