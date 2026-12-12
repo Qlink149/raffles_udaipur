@@ -15,11 +15,11 @@ import { LoadingOverlay, FetchError } from "../components/loading";
 import {
   Users,
   Crown,
-  Flame,
-  CheckCircle,
+  Ticket,
+  PhoneCall,
+  XCircle,
   Calendar,
   ChevronDown,
-  Info,
   Building,
 } from "lucide-react";
 import {
@@ -39,75 +39,46 @@ import {
 } from "../components/ui/dropdown-menu";
 import { Calendar as CalendarUI } from "../components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
-import {
-  Tooltip as TooltipUI,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "../components/ui/tooltip";
 import { isFeatureLocked, SHOW_PROJECT_DISTRIBUTION, navigateToVirtualCustomer } from "../lib/featureAccess";
 import AgentSelect from "../components/shared/AgentSelect";
 import { useFilterAgents } from "../hooks/useFilterAgents";
 
-const LEAD_CRITERIA = {
-  attending: {
-    title: "Attending Criteria",
-    rules: [
-      "Matches: Area only, Timeline only, or Area + Timeline",
-    ],
+// `drill` values must match backend app/constants/dispositions.py (labels and DISPOSITION_GROUPS).
+const OUTCOME_TILES = [
+  {
+    testId: "wants-tickets-tile",
+    label: "Wants Tickets",
+    statKey: "wants_tickets_calls",
+    drill: "Wants Tickets",
+    hint: "Asked for sales team — call back now",
+    Icon: Ticket,
+    border: "border-emerald-500",
+    text: "text-emerald-500",
+    iconBg: "bg-emerald-500/20",
   },
-  not_attending: {
-    title: "Not Attending Criteria",
-    rules: [
-      "Matches: No match (No Budget, Area, or Timeline match)",
-    ],
+  {
+    testId: "follow-up-tile",
+    label: "Follow-up",
+    statKey: "follow_up_calls",
+    drill: "Follow-up",
+    hint: "Callback requested or thinking",
+    Icon: PhoneCall,
+    border: "border-blue-500",
+    text: "text-blue-500",
+    iconBg: "bg-blue-500/20",
   },
-  hot: {
-    title: "Hot Lead Criteria",
-    rules: [
-      "Matches: (Budget + Area) OR (Budget + Timeline)",
-    ],
+  {
+    testId: "declined-tile",
+    label: "Declined",
+    statKey: "declined_calls",
+    drill: "Declined",
+    hint: "Not interested, has plans, DND or wrong number",
+    Icon: XCircle,
+    border: "border-orange-500",
+    text: "text-orange-500",
+    iconBg: "bg-orange-500/20",
   },
-  qualified: {
-    title: "Qualified Lead Criteria",
-    rules: [
-      "Matches: Budget + Area + Timeline",
-    ],
-  },
-  warm: {
-    title: "Warm Lead Criteria",
-    rules: [
-      "Matches: ONLY Budget",
-    ],
-  },
-};
-
-const LeadCriteriaTooltip = ({ type }) => {
-  const criteria = LEAD_CRITERIA[type];
-  if (!criteria) return null;
-  return (
-    <TooltipProvider>
-      <TooltipUI>
-        <TooltipTrigger asChild>
-          <button type="button" className="ml-2 text-[var(--executive-text-muted)] transition-colors hover:text-[var(--executive-accent)]">
-            <Info size={16} />
-          </button>
-        </TooltipTrigger>
-        <TooltipContent side="right" className="max-w-xs border-[rgb(var(--navy-rgb)/0.09)] bg-white p-4 text-[var(--executive-text-strong)]">
-          <p className="mb-2 font-medium text-[var(--executive-accent)]">{criteria.title}</p>
-          <ul className="space-y-1">
-            {criteria.rules.map((rule, idx) => (
-              <li key={idx} className="text-[#A1A1AA] text-xs flex items-start gap-2">
-                <span className="text-[#C5A059] mt-0.5">•</span>
-                {rule}
-              </li>
-            ))}
-          </ul>
-        </TooltipContent>
-      </TooltipUI>
-    </TooltipProvider>
-  );
-};
+];
 
 const DashboardPage = () => {
   const navigate = useNavigate();
@@ -321,45 +292,27 @@ const DashboardPage = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
-                className="grid grid-cols-1 md:grid-cols-2 gap-4"
+                className="grid grid-cols-1 md:grid-cols-3 gap-4"
               >
-                <div
-                  className={`glass-card rounded-lg p-6 border-l-4 border-blue-500 ${statTileInteractive}`}
-                  data-testid="attending-tile"
-                  {...dispositionTileProps("Attending")}
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="flex items-center">
-                        <p className="text-[#A1A1AA] text-sm uppercase tracking-wider">Attending</p>
+                {OUTCOME_TILES.map(({ testId, label, statKey, drill, hint, Icon, border, text, iconBg }) => (
+                  <div
+                    key={testId}
+                    className={`glass-card rounded-lg p-6 border-l-4 ${border} ${statTileInteractive}`}
+                    data-testid={testId}
+                    {...dispositionTileProps(drill)}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-[#A1A1AA] text-sm uppercase tracking-wider">{label}</p>
+                        <p className="font-serif text-4xl text-white mt-2 tabular-nums truncate" title={String(displayStat(statKey))}>{displayStat(statKey)}</p>
+                        <p className={`${text} text-sm mt-1`}>{hint}</p>
                       </div>
-                      <p className="font-serif text-4xl text-white mt-2 tabular-nums truncate" title={String(displayStat("attending_calls"))}>{displayStat("attending_calls")}</p>
-                      <p className="text-blue-400 text-sm mt-1">Confirmed attendance</p>
-                    </div>
-                    <div className="w-14 h-14 rounded-full bg-blue-500/20 flex items-center justify-center">
-                      <CheckCircle className="text-blue-500" size={28} />
+                      <div className={`w-14 h-14 rounded-full ${iconBg} flex items-center justify-center`}>
+                        <Icon className={text} size={28} />
+                      </div>
                     </div>
                   </div>
-                </div>
-
-                <div
-                  className={`glass-card rounded-lg p-6 border-l-4 border-orange-500 ${statTileInteractive}`}
-                  data-testid="not-attending-tile"
-                  {...dispositionTileProps("Not Attending")}
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="flex items-center">
-                        <p className="text-[#A1A1AA] text-sm uppercase tracking-wider">Not Attending</p>
-                      </div>
-                      <p className="font-serif text-4xl text-white mt-2 tabular-nums truncate" title={String(displayStat("not_attending_calls"))}>{displayStat("not_attending_calls")}</p>
-                      <p className="text-orange-400 text-sm mt-1">Declined or unavailable</p>
-                    </div>
-                    <div className="w-14 h-14 rounded-full bg-orange-500/20 flex items-center justify-center">
-                      <Flame className="text-orange-500" size={28} />
-                    </div>
-                  </div>
-                </div>
+                ))}
               </motion.div>
 
               <motion.div

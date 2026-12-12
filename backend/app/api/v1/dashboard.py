@@ -12,13 +12,12 @@ from ...utils.futwork_disposition_stats import (
     aggregate_avg_duration_by_disposition,
     build_call_history_match_query,
     resolve_project_call_correlation,
-    count_by_disposition,
-    DISPOSITION_ATTENDING,
-    DISPOSITION_NOT_ATTENDING,
-    DISPOSITION_DROPPED,
-    DISPOSITION_BUSY,
-    DISPOSITION_NA,
-    DISPOSITION_WRONG_NUMBER,
+    count_by_dispositions,
+)
+from ...constants.dispositions import (
+    DECLINED_DISPOSITIONS,
+    FOLLOW_UP_DISPOSITIONS,
+    WANTS_TICKETS,
 )
 from .analytics import (
     _is_invalid_rep_name,
@@ -134,12 +133,9 @@ async def get_dashboard_stats(
         avg_call_duration = round(ch_agg[0].get("avg_duration") or 0)
         total_billed_minutes = int(ch_agg[0].get("total_billed") or 0)
     
-    attending_calls = await count_by_disposition(db, ch_query, DISPOSITION_ATTENDING)
-    not_attending_calls = await count_by_disposition(db, ch_query, DISPOSITION_NOT_ATTENDING)
-    dropped_calls = await count_by_disposition(db, ch_query, DISPOSITION_DROPPED)
-    busy_calls = await count_by_disposition(db, ch_query, DISPOSITION_BUSY)
-    na_calls = await count_by_disposition(db, ch_query, DISPOSITION_NA)
-    wrong_number_calls = await count_by_disposition(db, ch_query, DISPOSITION_WRONG_NUMBER)
+    wants_tickets_calls = await count_by_dispositions(db, ch_query, [WANTS_TICKETS])
+    follow_up_calls = await count_by_dispositions(db, ch_query, FOLLOW_UP_DISPOSITIONS)
+    declined_calls = await count_by_dispositions(db, ch_query, DECLINED_DISPOSITIONS)
 
     return {
         "total_leads": total_leads,
@@ -154,12 +150,9 @@ async def get_dashboard_stats(
         "total_calls": total_calls,
         "total_billed_minutes": total_billed_minutes,
         "avg_call_duration": avg_call_duration,
-        "attending_calls": attending_calls,
-        "not_attending_calls": not_attending_calls,
-        "dropped_calls": dropped_calls,
-        "busy_calls": busy_calls,
-        "na_calls": na_calls,
-        "wrong_number_calls": wrong_number_calls,
+        "wants_tickets_calls": wants_tickets_calls,
+        "follow_up_calls": follow_up_calls,
+        "declined_calls": declined_calls,
         "lead_status_stats": lead_status_stats,
         "lead_source_stats": lead_source_stats,
         "regional_demand": regional_demand,

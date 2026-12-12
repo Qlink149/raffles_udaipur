@@ -453,27 +453,15 @@ const AICallingPage = () => {
     setShowCallDetail(true);
   }, []);
 
-  const handleDispositionChange = useCallback((call, newDisposition) => {
-    setCalls((prev) =>
-      prev.map((c) =>
-        c.lead_id === call.lead_id ? { ...c, disposition: newDisposition } : c
-      )
-    );
-    setSelectedCall((prev) =>
-      prev && prev.lead_id === call.lead_id
-        ? { ...prev, disposition: newDisposition }
-        : prev
-    );
-  }, []);
-
   // -------- Memoized derived values --------
   const stats = useMemo(() => {
     if (!summary) return null;
     return {
       total: Number(summary.total_calls ?? total ?? 0),
       completed: Number(summary.completed ?? 0),
-      attending: Number(summary.attending ?? 0),
-      notAttending: Number(summary.not_attending ?? 0),
+      wantsTickets: Number(summary.wants_tickets ?? 0),
+      followUp: Number(summary.follow_up ?? 0),
+      declined: Number(summary.declined ?? 0),
       avgDuration: Number(summary.avg_duration_seconds ?? 0),
     };
   }, [summary, total]);
@@ -594,7 +582,7 @@ const AICallingPage = () => {
               {isInitialLoading ? (
                 <CallStatsSkeleton />
               ) : stats ? (
-                <motion.div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+                <motion.div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
                   <StatTile icon={PhoneCall} label="Total Calls" value={stats.total} tone="gold" />
                   <StatTile
                     icon={CheckCircle}
@@ -604,18 +592,25 @@ const AICallingPage = () => {
                     delay={0.05}
                   />
                   <StatTile
-                    icon={User}
-                    label="Attending"
-                    value={stats.attending}
+                    icon={Sparkles}
+                    label="Wants Tickets"
+                    value={stats.wantsTickets}
                     tone="blue"
                     delay={0.1}
                   />
                   <StatTile
-                    icon={Sparkles}
-                    label="Not Attending"
-                    value={stats.notAttending}
+                    icon={User}
+                    label="Follow-up"
+                    value={stats.followUp}
                     tone="cyan"
                     delay={0.15}
+                  />
+                  <StatTile
+                    icon={XCircle}
+                    label="Declined"
+                    value={stats.declined}
+                    tone="purple"
+                    delay={0.2}
                   />
                 </motion.div>
               ) : null}
@@ -907,7 +902,6 @@ const AICallingPage = () => {
           open={showCallDetail}
           onOpenChange={setShowCallDetail}
           call={selectedCall}
-          onDispositionChange={handleDispositionChange}
         />
     </motion.div>
   );

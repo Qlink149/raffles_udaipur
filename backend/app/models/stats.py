@@ -14,12 +14,9 @@ class DashboardStats(BaseModel):
     total_calls: int = 0
     total_billed_minutes: int = 0
     avg_call_duration: int = 0
-    attending_calls: int = 0
-    not_attending_calls: int = 0
-    dropped_calls: int = 0
-    busy_calls: int = 0
-    na_calls: int = 0
-    wrong_number_calls: int = 0
+    wants_tickets_calls: int = 0
+    follow_up_calls: int = 0
+    declined_calls: int = 0
     lead_status_stats: Dict[str, int]
     lead_source_stats: Dict[str, int]
     regional_demand: Dict[str, int]

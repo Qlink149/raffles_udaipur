@@ -98,7 +98,7 @@ export function mapAvgDurationBreakdown(stats) {
   if (!stats?.disposition_avg_duration) return [];
 
   return IDAC_DISPOSITIONS.map((d, idx) => ({
-    name: d.label === "NA" ? "NA" : `Avg ${d.label}`,
+    name: `Avg ${d.label}`,
     value: Math.round(Number(stats.disposition_avg_duration[d.key] || 0)),
     color: d.color || CHART_COLORS[idx % CHART_COLORS.length],
   }));

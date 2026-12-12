@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 from zoneinfo import ZoneInfo
 
+from ..constants.dispositions import DISPOSITIONS
 from .bolna_disposition import bolna_confidence_paths, bolna_leaf_paths
 from .expo_agents import EXCLUDE_TEST_CALLS, call_agent_clause
 
@@ -27,32 +28,15 @@ _DISPOSITION_CANONICAL: Dict[str, str] = {
     "already bought": "Already Bought",
 }
 
-# IDAC / Futwork disposition set (order matches Futwork Disposition Analysis).
-IDAC_DISPOSITION_ORDER: List[str] = [
-    "Dropped",
-    "Attending",
-    "Busy",
-    "No Answer",
-    "Not Attending",
-    "Wrong Number",
-]
+_DISPOSITION_CANONICAL.update({label.lower(): label for label in DISPOSITIONS})
+
+# Chart order for disposition breakdowns (others appended after).
+IDAC_DISPOSITION_ORDER: List[str] = list(DISPOSITIONS)
 
 DISPOSITION_ALIASES: Dict[str, List[str]] = {
-    "Dropped": ["Dropped", "dropped"],
-    "Attending": ["Attending", "attending"],
-    "Busy": ["Busy", "busy"],
     "No Answer": ["No Answer", "NA", "Na", "na", "no answer"],
-    "Not Attending": ["Not Attending", "not attending", "not-attending", "Not attending"],
-    "Wrong Number": ["Wrong Number", "wrong number", "Wrong number"],
+    **{label: [label, label.lower()] for label in DISPOSITIONS},
 }
-
-# IDAC dashboard KPI disposition labels
-DISPOSITION_ATTENDING = "Attending"
-DISPOSITION_NOT_ATTENDING = "Not Attending"
-DISPOSITION_DROPPED = "Dropped"
-DISPOSITION_BUSY = "Busy"
-DISPOSITION_NA = "No Answer"
-DISPOSITION_WRONG_NUMBER = "Wrong Number"
 
 NO_DISPOSITION_LABEL = "No Disposition"
 
@@ -353,12 +337,20 @@ def futwork_disposition_exact(value: str) -> Dict[str, Any]:
     return {"$or": clauses}
 
 
+def disposition_in(values: List[str]) -> Dict[str, Any]:
+    """Match call_history whose disposition is any of ``values`` (includes label aliases)."""
+    return {"$or": [futwork_disposition_exact(v) for v in values]}
+
+
 async def count_by_disposition(db, base_query: Dict[str, Any], disposition: str) -> int:
     """Count call_history documents matching base_query and exact disposition."""
-    if not base_query:
-        q = futwork_disposition_exact(disposition)
-    else:
-        q = {"$and": [base_query, futwork_disposition_exact(disposition)]}
+    return await count_by_dispositions(db, base_query, [disposition])
+
+
+async def count_by_dispositions(db, base_query: Dict[str, Any], dispositions: List[str]) -> int:
+    """Count call_history documents matching base_query and any of ``dispositions``."""
+    match = disposition_in(dispositions)
+    q = {"$and": [base_query, match]} if base_query else match
     return await db.call_history.count_documents(q)
 
 

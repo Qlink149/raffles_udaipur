@@ -37,9 +37,18 @@ from app.models.structured_extraction import StructuredDisposition
 from app.services.campaign_service import CampaignService
 from app.services.vaanii_client import register_campaign_webhook
 from app.services.vaanii_reconcile import run_vaanii_reconciler
+from app.constants.dispositions import (
+    DECLINED_DISPOSITIONS,
+    DISPOSITION_GROUPS,
+    DISPOSITIONS,
+    FOLLOW_UP_DISPOSITIONS,
+    WANTS_TICKETS,
+)
 from app.utils.futwork_disposition_stats import (
     attendance_match_quality_expr,
     canonical_disposition_label,
+    count_by_dispositions,
+    disposition_in,
     futwork_disposition_exact as _futwork_disposition_exact,
 )
 from app.utils.bolna_disposition import (
@@ -50,13 +59,17 @@ from app.utils.expo_agents import EXCLUDE_TEST_CALLS, call_agent_clause
 from app.utils.vaanii_calls import CALL_ENGINE_PROVIDER
 from app.utils.webhook_lead import is_placeholder_customer_name
 
-AGENT_ACTIVE_DISPOSITIONS = ["Attending", "Not Attending"]
+AGENT_ACTIVE_DISPOSITIONS = [*DISPOSITIONS, *DISPOSITION_GROUPS]
 _BATCH_LEAD_CAP = 10000
 _CALL_EXPORT_CAP = 10000
 _CALL_EXPORT_COLUMNS = [
     ("customer_name", "Customer name"),
     ("phone", "Phone number"),
     ("disposition", "Disposition"),
+    ("callback_time", "Callback time"),
+    ("sales_note", "Sales note"),
+    ("duration", "Duration (s)"),
+    ("created_at", "Called at (UTC)"),
     ("id", "Call ID"),
 ]
 
@@ -471,7 +484,7 @@ def _call_history_filter_query(
     if agent_clause:
         parts.append(agent_clause)
     if disposition and disposition != "all":
-        parts.append(_futwork_disposition_exact(canonical_disposition_label(disposition)))
+        parts.append(_disposition_filter(disposition))
     if status and status != "all":
         parts.append({"status": status})
 
@@ -544,6 +557,13 @@ def _lead_display_name(lead: Dict[str, Any]) -> str:
     return combined or name or "Unknown"
 
 
+def _disposition_filter(disposition: str) -> Dict[str, Any]:
+    group = DISPOSITION_GROUPS.get(disposition)
+    if group:
+        return disposition_in(group)
+    return _futwork_disposition_exact(canonical_disposition_label(disposition))
+
+
 def _doc_to_call_row(doc: Dict[str, Any]) -> Dict[str, Any]:
     campaign_name = doc.get("campaign", "") or "Default Campaign"
     extracted = doc.get("extracted_data") or doc.get("extractedData")
@@ -568,6 +588,8 @@ def _doc_to_call_row(doc: Dict[str, Any]) -> Dict[str, Any]:
         "direction": doc.get("direction") or "outbound",
         "hangup_by": doc.get("hangup_by") or "bot",
         "extracted_data": extracted if isinstance(extracted, dict) else {},
+        "sales_note": extracted.get("sales_note", "") if isinstance(extracted, dict) else "",
+        "callback_time": extracted.get("callback_time", "") if isinstance(extracted, dict) else "",
         "upload_batch_id": doc.get("upload_batch_id") or "",
         "upload_batch_name": doc.get("upload_batch_name") or "",
         "call_sid": doc.get("call_sid") or doc.get("id") or "",
@@ -881,7 +903,7 @@ async def get_call_history_filters(agent_id: str = None, db=Depends(get_db)):
                 if s is not None and str(s).strip()
             }
         )
-        # Hindu agent extractions only — never inject the broader IDAC list.
+        # Raffles agent outcomes only — never inject the broader IDAC list.
         dispositions = list(AGENT_ACTIVE_DISPOSITIONS)
 
         upload_batches = await CampaignService(db).list_upload_batches_for_filters(limit=100)
@@ -935,14 +957,10 @@ async def get_call_history_summary(
             base,
             {"status": {"$regex": r"^completed$", "$options": "i"}},
         )
-        attending_q = _and_queries(base, _futwork_disposition_exact("Attending"))
-        not_attending_q = _and_queries(
-            base, _futwork_disposition_exact("Not Attending")
-        )
-
         completed = await db.call_history.count_documents(completed_q)
-        attending = await db.call_history.count_documents(attending_q)
-        not_attending = await db.call_history.count_documents(not_attending_q)
+        wants_tickets = await count_by_dispositions(db, base, [WANTS_TICKETS])
+        follow_up = await count_by_dispositions(db, base, FOLLOW_UP_DISPOSITIONS)
+        declined = await count_by_dispositions(db, base, DECLINED_DISPOSITIONS)
 
         connected_q = _and_queries(base, {"duration": {"$gt": 0}})
         connected_calls = await db.call_history.count_documents(connected_q)
@@ -958,8 +976,9 @@ async def get_call_history_summary(
         return {
             "total_calls": total,
             "completed": completed,
-            "attending": attending,
-            "not_attending": not_attending,
+            "wants_tickets": wants_tickets,
+            "follow_up": follow_up,
+            "declined": declined,
             "connected_calls": connected_calls,
             "avg_duration_seconds": round(avg_duration) if connected_calls else 0,
         }
@@ -968,8 +987,9 @@ async def get_call_history_summary(
         return {
             "total_calls": 0,
             "completed": 0,
-            "attending": 0,
-            "not_attending": 0,
+            "wants_tickets": 0,
+            "follow_up": 0,
+            "declined": 0,
             "connected_calls": 0,
             "avg_duration_seconds": 0,
         }
@@ -1221,7 +1241,7 @@ async def _fetch_filtered_calls(
     if campaign and campaign != "all":
         legacy_parts.append({"campaign_name": campaign})
     if disposition and disposition != "all":
-        legacy_parts.append(_futwork_disposition_exact(canonical_disposition_label(disposition)))
+        legacy_parts.append(_disposition_filter(disposition))
     if status and status != "all":
         legacy_parts.append(
             {"$or": [{"call_status": {"$regex": f"^{status}$", "$options": "i"}}]}

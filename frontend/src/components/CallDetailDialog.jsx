@@ -1,6 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
 import {
   Phone,
   PhoneCall,
@@ -53,7 +52,7 @@ const StatusIcon = ({ status }) => {
 const extractionSummary = (extracted) => {
   if (!extracted || typeof extracted !== "object") return "";
   const general = extracted.General && typeof extracted.General === "object" ? extracted.General : {};
-  const summaryNode = general["Call Summary"] || extracted.call_summary;
+  const summaryNode = general["Call Summary"] || extracted.call_summary || extracted.summary;
   if (typeof summaryNode === "string") return summaryNode.trim();
   if (summaryNode && typeof summaryNode === "object") {
     return String(summaryNode.subjective || summaryNode.objective || summaryNode.value || "").trim();
@@ -61,16 +60,23 @@ const extractionSummary = (extracted) => {
   return "";
 };
 
-const CallDetailDialog = ({ open, onOpenChange, call, onDispositionChange }) => {
+const extractedText = (extracted, key) => {
+  const value = extracted && typeof extracted === "object" ? extracted[key] : null;
+  return typeof value === "string" ? value.trim() : "";
+};
+
+const CallDetailDialog = ({ open, onOpenChange, call }) => {
   const navigate = useNavigate();
   const audioRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioProgress, setAudioProgress] = useState(0);
   const [audioDuration, setAudioDuration] = useState(0);
-  const [updatingDisposition, setUpdatingDisposition] = useState(false);
   const [detail, setDetail] = useState(call);
   const disposition = resolveCallDisposition(detail || call);
-  const summaryText = extractionSummary(detail?.extracted_data || call?.extracted_data);
+  const extracted = detail?.extracted_data || call?.extracted_data;
+  const summaryText = extractionSummary(extracted);
+  const salesNote = extractedText(extracted, "sales_note");
+  const callbackTime = extractedText(extracted, "callback_time");
 
   useEffect(() => {
     setDetail(call);
@@ -133,22 +139,6 @@ const CallDetailDialog = ({ open, onOpenChange, call, onDispositionChange }) => 
     },
     [audioDuration]
   );
-
-  const updateDisposition = async (targetCall, newDisposition) => {
-    if (!targetCall?.lead_id) return;
-    setUpdatingDisposition(true);
-    try {
-      await api.patch(`/leads/${targetCall.lead_id}/disposition`, {
-        disposition: newDisposition,
-      });
-      toast.success(`Marked as ${newDisposition}`);
-      onDispositionChange?.(targetCall, newDisposition);
-    } catch (err) {
-      toast.error(err?.response?.data?.detail || "Failed to update disposition");
-    } finally {
-      setUpdatingDisposition(false);
-    }
-  };
 
   const view = detail || call;
 
@@ -216,29 +206,22 @@ const CallDetailDialog = ({ open, onOpenChange, call, onDispositionChange }) => 
                 <p className="mt-4 text-sm text-[#D4D4D8] leading-relaxed">{summaryText}</p>
               ) : null}
 
-              <div className="mt-4 pt-4 border-t border-white/10 flex flex-wrap items-center gap-2">
-                <span className="text-xs uppercase tracking-wider text-[#525252] mr-2">
-                  Re-classify Lead:
-                </span>
-                <Button
-                  data-testid="mark-attending-btn"
-                  size="sm"
-                  disabled={disposition === "Attending" || updatingDisposition}
-                  onClick={() => updateDisposition(view, "Attending")}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-40 btn-tactile"
-                >
-                  {updatingDisposition ? "..." : "Mark Attending"}
-                </Button>
-                <Button
-                  data-testid="mark-not-attending-btn"
-                  size="sm"
-                  disabled={disposition === "Not Attending" || updatingDisposition}
-                  onClick={() => updateDisposition(view, "Not Attending")}
-                  className="bg-red-700 hover:bg-red-600 text-white disabled:opacity-40 btn-tactile"
-                >
-                  {updatingDisposition ? "..." : "Mark Not Attending"}
-                </Button>
-              </div>
+              {salesNote || callbackTime ? (
+                <div className="mt-4 pt-4 border-t border-white/10 grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {callbackTime ? (
+                    <div className="min-w-0" data-testid="callback-time">
+                      <p className="text-xs text-[#525252] mb-1">Callback Time</p>
+                      <p className="text-white text-sm">{callbackTime}</p>
+                    </div>
+                  ) : null}
+                  {salesNote ? (
+                    <div className="min-w-0 md:col-span-2" data-testid="sales-note">
+                      <p className="text-xs text-[#525252] mb-1">Note for Sales</p>
+                      <p className="text-white text-sm leading-relaxed">{salesNote}</p>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
 
             {view.recording_url && (

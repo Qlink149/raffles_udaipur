@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Dict, Optional
 
+from ..constants.dispositions import CAMPAIGN_BUCKETS, canonical_disposition
+
 # Mongo + API field names (snake_case)
 LIVE_STATUS_DEFAULTS: Dict[str, int] = {
     "completed": 0,
@@ -57,6 +59,9 @@ def map_disposition_to_key(disposition: Optional[str]) -> Optional[str]:
     """Map a free-text disposition to legacy `dispositions.*` bucket key."""
     if not disposition:
         return None
+    label = canonical_disposition(disposition)
+    if label:
+        return CAMPAIGN_BUCKETS[label]
     return DISPOSITION_KEY_MAP.get(str(disposition).strip().lower())
 
 

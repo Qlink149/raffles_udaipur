@@ -12,7 +12,7 @@ from ...core.config import settings
 from ...core.database import get_db
 from ...services.vaanii_client import VaaniiError, fetch_call_audio, get_call
 from ...utils.vaanii_calls import (
-    engine_attendance_status,
+    engine_call_outcome,
     finalize_vaanii_status,
     normalize_vaanii_call,
     recording_signature,
@@ -888,8 +888,8 @@ async def ingest_vaanii_call(db, call: Dict[str, Any]) -> Dict[str, Any]:
 
             result = await _process_calling_webhook(normalized, db)
             # The shared processor never blanks a disposition, but a later analysis
-            # ("NO-RESPONSE", "BUSY", ...) must clear an earlier guess.
-            if prev_disposition and not normalized["disposition"] and engine_attendance_status(unwrap_vaanii_call(call)):
+            # ("NO-RESPONSE") must clear an earlier guess.
+            if prev_disposition and not normalized["disposition"] and engine_call_outcome(unwrap_vaanii_call(call)):
                 await db.call_history.update_one({"id": call_sid}, {"$unset": {"disposition": ""}})
             return result
     finally:

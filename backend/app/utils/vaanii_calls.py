@@ -7,8 +7,12 @@ import re
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
+from ..constants.dispositions import (
+    disposition_from_booking_interest,
+    disposition_from_outcome_code,
+    is_known_outcome_code,
+)
 from ..core.config import settings
-from .bolna_disposition import disposition_from_summary, extract_bolna_disposition
 from .campaign_stats import is_terminal_status
 
 # Stored on call_history / campaigns and returned to the client, so it must never name the vendor.
@@ -42,11 +46,9 @@ _FAILED_EVENTS = frozenset({"call.failed"})
 # Campaign calls are capped at 10 minutes, so a call this old cannot still be live.
 STALE_LIVE_CALL_AGE = timedelta(minutes=20)
 
-_ATTENDING_VALUES = frozenset({"attending", "will attend", "yes", "confirmed", "true"})
-_NOT_ATTENDING_VALUES = frozenset(
-    {"not attending", "will not attend", "no", "declined", "false", "not interested", "dnd", "do not call"}
-)
-_NOT_INTERESTED_LEVELS = frozenset({"not interested", "not-interested", "not_interested", "none"})
+# Engine extraction fields shown to the sales team; these values mean "nothing captured".
+_SALES_FIELDS = ("sales_note", "callback_time")
+_EMPTY_FIELD_VALUES = frozenset({"", "none", "null", "n/a"})
 
 
 def _norm(value: Any) -> str:
@@ -173,11 +175,22 @@ def clean_engine_transcript(text: str) -> str:
     return scrub_vendor_name("\n".join(lines), "Clara AI")
 
 
+def _engine_insights(call: Dict[str, Any]) -> Dict[str, Any]:
+    # Fetched Call Objects carry ai_insights; webhook event bodies carry ai_analysis.
+    for key in ("ai_insights", "ai_analysis"):
+        insights = call.get(key)
+        if isinstance(insights, dict) and insights:
+            return insights
+    return {}
+
+
+def engine_extraction_fields(call: Dict[str, Any]) -> Dict[str, Any]:
+    fields = _engine_insights(call).get("custom_extraction_fields")
+    return fields if isinstance(fields, dict) else {}
+
+
 def vaanii_extracted_data(call: Dict[str, Any]) -> Dict[str, Any]:
-    extracted: Dict[str, Any] = {}
-    insights = call.get("ai_insights")
-    if isinstance(insights, dict):
-        extracted.update(insights)
+    extracted: Dict[str, Any] = dict(_engine_insights(call))
     for key in _EXTRACTION_KEYS:
         value = call.get(key)
         if isinstance(value, dict):
@@ -185,6 +198,13 @@ def vaanii_extracted_data(call: Dict[str, Any]) -> Dict[str, Any]:
     summary = _first_str(call.get("summary"))
     if summary and not extracted.get("summary"):
         extracted["summary"] = summary
+    fields = engine_extraction_fields(call)
+    for key in _SALES_FIELDS:
+        value = _first_str(fields.get(key))
+        if value and value.lower() not in _EMPTY_FIELD_VALUES:
+            extracted[key] = value
+        else:
+            extracted.pop(key, None)
     return _scrub_strings(extracted)
 
 
@@ -198,63 +218,24 @@ def _scrub_strings(value: Any) -> Any:
     return value
 
 
-def _attendance_from_value(value: Any) -> str:
-    if isinstance(value, bool):
-        return "Attending" if value else "Not Attending"
-    text = _norm(value).replace("-", " ")
-    if text in _ATTENDING_VALUES:
-        return "Attending"
-    if text in _NOT_ATTENDING_VALUES:
-        return "Not Attending"
-    return ""
+def engine_call_outcome(call: Dict[str, Any]) -> str:
+    """The engine's own call_outcome code (e.g. "TRANSFER-REQUESTED", "NO-RESPONSE"), if it gave one.
 
-
-def engine_attendance_status(call: Dict[str, Any]) -> str:
-    """Raw attendance status from the engine's post-call analysis (e.g. "CONFIRMED", "NO-RESPONSE").
-
-    It is nested under custom_extraction_fields, so top-level key scans never see it."""
-    insights = call.get("ai_insights")
-    if not isinstance(insights, dict):
-        return ""
-    for section in (insights.get("custom_extraction_fields"), insights.get("ai_extraction_fields"), insights):
-        if not isinstance(section, dict):
-            continue
-        for key, value in section.items():
-            if "attend" in str(key).lower() and isinstance(value, str) and value.strip():
-                return value.strip()
-    return ""
-
-
-def disposition_from_attendance_status(status: str) -> str:
-    text = _norm(status).replace("-", " ")
-    if text in _ATTENDING_VALUES:
-        return "Attending"
-    if text in _NOT_ATTENDING_VALUES:
-        return "Not Attending"
-    return ""
+    It lives under custom_extraction_fields; ai_insights.call_outcome is a different,
+    generic vocabulary ("follow_up", "callback_requested") and is ignored."""
+    code = _first_str(engine_extraction_fields(call).get("call_outcome"))
+    return code if is_known_outcome_code(code) else ""
 
 
 def extract_vaanii_disposition(call: Dict[str, Any]) -> str:
-    # The engine's own attendance verdict is authoritative; "NO-RESPONSE", "BUSY",
-    # "MAYBE" etc. deliberately map to no disposition instead of a summary guess.
+    # The engine's verdict is authoritative: NO-RESPONSE deliberately maps to no
+    # disposition rather than a guess from the summary.
     if not _safe_int(call.get("duration_seconds") or call.get("duration")) and not vaanii_transcript(call):
         return ""
-    attendance = engine_attendance_status(call)
-    if attendance:
-        return disposition_from_attendance_status(attendance)
-    extracted = vaanii_extracted_data(call)
-    direct = extract_bolna_disposition(extracted)
-    if direct:
-        return direct
-    for key, value in extracted.items():
-        k = str(key).lower()
-        if "attend" in k or "disposition" in k:
-            found = _attendance_from_value(value)
-            if found:
-                return found
-    if _norm(extracted.get("interest_level")).replace("-", " ") in _NOT_INTERESTED_LEVELS:
-        return "Not Attending"
-    return disposition_from_summary(extracted.get("summary") or call.get("summary"))
+    code = engine_call_outcome(call)
+    if code:
+        return disposition_from_outcome_code(code)
+    return disposition_from_booking_interest(engine_extraction_fields(call).get("booking_interest"))
 
 
 def recording_signature(call_id: str) -> str:

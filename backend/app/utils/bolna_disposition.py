@@ -17,6 +17,8 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, Tuple
 
+from ..constants.dispositions import canonical_disposition
+
 _BOLNA_LEAF_VALUE_KEYS = ("objective", "value", "label")
 _BOLNA_DIRECT_DISPOSITION_KEYS = (
     "disposition",
@@ -125,6 +127,9 @@ def call_match_quality(doc: Any) -> str:
     after = _user_turns_after_invite(doc.get("transcript"))
     after_text = " ".join(after).lower()
     stored = str(doc.get("disposition") or "").strip()
+    # Raffles labels come from the engine's own post-call verdict, not transcript matching.
+    if canonical_disposition(stored):
+        return "strong"
     extracted = doc.get("extracted_data") or doc.get("extractedData")
     label = stored or extract_bolna_disposition(extracted)
     key = label.lower().replace("_", " ").replace("-", " ")
