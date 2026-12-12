@@ -72,6 +72,36 @@ def normalize_phone(phone: str) -> str:
     return digits
 
 
+def indian_mobile_error(phone: str) -> str:
+    """
+    Reason ``phone`` cannot be dialled as an Indian mobile, or "" when it can.
+
+    Stricter than ``normalize_phone``, which keeps the last 10 digits of anything and
+    would turn +44 7911 123456 into a valid-looking Indian number.
+    """
+    text = str(phone or "").strip()
+    if not text:
+        return "missing mobile"
+    if re.search(r"\d[eE][+-]?\d", text):
+        return "number was mangled by Excel (format the Mobile column as Text)"
+    text = re.sub(r"\.0+$", "", text)
+    digits = re.sub(r"\D", "", text)
+    if text.startswith("+") or digits.startswith("00"):
+        country = digits.lstrip("0")
+        if not country.startswith("91"):
+            return "international number; only Indian mobiles can be called"
+        digits = country
+    if len(digits) == 11 and digits.startswith("0"):
+        digits = digits[1:]
+    elif len(digits) == 12 and digits.startswith("91"):
+        digits = digits[2:]
+    if len(digits) != 10:
+        return "not a 10-digit Indian mobile"
+    if digits[0] not in "6789":
+        return "not an Indian mobile (landline or invalid number)"
+    return ""
+
+
 def _ten_digit_alt_with_leading_nine(ten_digits: str) -> str:
     """8696979791 -> 9869697979 (replace leading 6/7/8 with 9, keep 10 digits)."""
     if len(ten_digits) != 10 or ten_digits[0] not in "678":
@@ -209,6 +239,10 @@ def process_lead_upload_row(row: Dict[str, Any]) -> Dict[str, Any]:
         "Mobile 1",
         "recipientPhoneNumber",
     )
+    if raw_mobile:
+        reason = indian_mobile_error(raw_mobile)
+        if reason:
+            raise ValueError(reason)
     mobile_digits = normalize_phone(raw_mobile)
     if len(mobile_digits) != 10:
         return {}

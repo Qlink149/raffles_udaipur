@@ -311,7 +311,12 @@ const UploadLeadsModal = ({
                   <li>
                     <span className="text-red-400">Name</span> and{" "}
                     <span className="text-red-400">Mobile</span> are required. Mobile must be a
-                    valid 10-digit Indian number.
+                    10-digit Indian mobile (+91 / 0 prefixes are fine). International numbers
+                    and landlines are rejected.
+                  </li>
+                  <li>
+                    In Excel, format the Mobile column as Text before saving, or long numbers
+                    turn into values like 9.82901E+09 and get rejected.
                   </li>
                   <li>
                     Each <span className="text-white">mobile number is unique</span>. Re-uploading

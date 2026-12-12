@@ -82,7 +82,7 @@ const LoginPage = () => {
             backgroundSize: "42px 42px",
           }} />
           <div className="relative z-10">
-            <BrandLogo variant="sidebar" darkBackground className="h-14 max-w-[13rem]" />
+            <BrandLogo variant="sidebar" darkBackground />
           </div>
 
           <motion.div
@@ -130,12 +130,7 @@ const LoginPage = () => {
           >
             <div className="mb-7 flex flex-col items-center text-center" data-testid="login-logo">
               <div className="login-logo-badge">
-                <BrandLogo
-                  variant="sidebar"
-                  darkBackground
-                  className="h-12 max-w-[11.5rem]"
-                  testId="login-logo"
-                />
+                <BrandLogo variant="login" darkBackground testId="login-logo" />
               </div>
               <span
                 className="mt-5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.20em]"

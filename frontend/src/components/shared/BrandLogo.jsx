@@ -1,15 +1,28 @@
 import { BRAND } from "../../lib/brandConfig";
 
 const VARIANT_CLASS = {
-  sidebar: "h-12 w-auto max-w-[14rem] object-contain object-left",
-  login: "h-20 w-auto max-w-xs object-contain",
-  splash: "h-24 w-auto max-w-sm object-contain",
+  sidebar: "h-24 w-auto max-w-[14rem] object-contain object-left",
+  login: "h-24 w-auto max-w-xs object-contain",
+  splash: "h-36 w-auto max-w-sm object-contain",
   header: "h-10 w-auto max-w-[12rem] object-contain",
 };
 
+// The stacked logo is unreadable at header height, so the header shows only the emblem.
+const MARK_VARIANTS = new Set(["header"]);
+
+function logoSource(variant, darkBackground) {
+  const useMark = MARK_VARIANTS.has(variant);
+  const light = useMark ? BRAND.logoMarkUrl || BRAND.logoUrl : BRAND.logoUrl;
+  const dark = useMark ? BRAND.logoMarkDarkUrl || BRAND.logoDarkUrl : BRAND.logoDarkUrl;
+  if (darkBackground) {
+    return dark ? { src: dark, invert: false } : { src: light, invert: Boolean(light) };
+  }
+  return { src: light || dark, invert: false };
+}
+
 /**
- * Brand wordmark. On dark surfaces (`darkBackground`), invert to a light mark.
- * On light surfaces, show the asset as-is. Without a logo asset, renders the name as text.
+ * Brand logo. On dark surfaces (`darkBackground`) uses the light-ink asset, or inverts the
+ * default asset if none exists. Without any logo asset, renders the name as text.
  */
 export default function BrandLogo({
   variant = "sidebar",
@@ -17,9 +30,7 @@ export default function BrandLogo({
   darkBackground = false,
   testId,
 }) {
-  const src = darkBackground
-    ? BRAND.logoDarkUrl || BRAND.logoUrl
-    : BRAND.logoUrl || BRAND.logoDarkUrl;
+  const { src, invert } = logoSource(variant, darkBackground);
 
   if (!src) {
     return (
@@ -36,7 +47,7 @@ export default function BrandLogo({
     <img
       src={src}
       alt={BRAND.logoAlt}
-      className={`rounded-lg ${VARIANT_CLASS[variant] || VARIANT_CLASS.sidebar} ${darkBackground ? "brightness-0 invert" : ""} ${className}`.trim()}
+      className={`${VARIANT_CLASS[variant] || VARIANT_CLASS.sidebar} ${invert ? "brightness-0 invert" : ""} ${className}`.trim()}
       data-testid={testId}
     />
   );

@@ -287,6 +287,13 @@ class LeadService:
         for idx, row in enumerate(rows):
             try:
                 lead_data = process_lead_upload_row(row)
+            except ValueError as e:
+                failed_rows.append({
+                    "row_index": idx,
+                    "reason": str(e),
+                    "raw": _safe_row(row),
+                })
+                continue
             except Exception as e:
                 logger.warning("CSV row %s failed mapping: %s", idx, e)
                 failed_rows.append({
