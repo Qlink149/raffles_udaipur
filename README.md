@@ -22,7 +22,7 @@ Passwords come from the env vars named in each entry (`SEED_PASSWORD_RAFFLES`, `
 
 ## Deploy
 
-- API: Render (`render.yaml`). The GitHub workflow needs the `RENDER_API_KEY` and `RENDER_SERVICE_ID` secrets.
+- API: Render service `raffles-udaipur-api` (free plan, `render.yaml`), auto-deploys on push to `main`.
 - Frontend: Vercel (`frontend/vercel.json`), with `REACT_APP_BACKEND_URL` pointing at the API.
 
 Keep the API process always-on. A sleeping free host will drop background CSV jobs and inbound webhooks.
