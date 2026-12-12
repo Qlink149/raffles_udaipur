@@ -7,7 +7,7 @@
   "build": {
     "env": {
       "DISABLE_ESLINT_PLUGIN": "true",
-      "REACT_APP_BACKEND_URL": "https://the-hindu-api.onrender.com"
+      "REACT_APP_BACKEND_URL": "https://raffles-udaipur-api.onrender.com"
     }
   },
   "rewrites": [

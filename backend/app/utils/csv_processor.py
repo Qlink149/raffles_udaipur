@@ -161,7 +161,7 @@ def normalize_agent_name(name: str) -> str:
     return re.sub(r"\s+", " ", str(name or "").strip().lower())
 
 
-def slugify_agent_email(full_name: str, domain: str = "thehindu.co.in") -> str:
+def slugify_agent_email(full_name: str, domain: str = "raffles.com") -> str:
     """Build placeholder email from presales agent display name."""
     parts = re.sub(r"[^a-z0-9\s]", "", str(full_name or "").lower()).split()
     local = ".".join(parts) if parts else "agent"

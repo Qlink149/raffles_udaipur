@@ -32,7 +32,7 @@ const AGENT_BODY_PATTERNS = [
   /मैं\s+प्रिया/i,
   /\bpriya\b/i,
   /\bidac\b/i,
-  /\bthe hindu\b/i,
+  /\braffles\b/i,
   /क्या\s+मैं\s+.+\s+से\s+बात\s+कर\s+रही\s+हूं/i,
 ];
 

@@ -6,11 +6,11 @@ ROOT_DIR = Path(__file__).parent.parent.parent
 load_dotenv(ROOT_DIR / '.env')
 
 class Settings:
-    BRAND_NAME: str = "The Hindu"
-    WHITELABEL_AGENT_DISPLAY_NAME: str = "The Hindu AI Sales Agent"
-    PROJECT_NAME: str = "The Hindu Sales Intelligence API"
+    BRAND_NAME: str = "Raffles Udaipur"
+    WHITELABEL_AGENT_DISPLAY_NAME: str = "Raffles Udaipur AI Agent"
+    PROJECT_NAME: str = "Raffles Udaipur Calling Intelligence API"
     SECRET_KEY: str = os.environ.get(
-        "SECRET_KEY", "hindu-secret-key-change-in-production"
+        "SECRET_KEY", "raffles-secret-key-change-in-production"
     )
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(
@@ -20,7 +20,7 @@ class Settings:
         os.environ.get("REFRESH_TOKEN_EXPIRE_DAYS", "7")
     )
     MONGO_URL: str = os.environ.get('MONGO_URL', '')
-    DB_NAME: str = os.environ.get('DB_NAME', 'hindu_db')
+    DB_NAME: str = os.environ.get('DB_NAME', 'raffles_db')
     OPENAI_API_KEY: str = os.environ.get('OPENAI_API_KEY') or os.environ.get('EMERGENT_LLM_KEY', '')
     OPENAI_MODEL: str = os.environ.get('OPENAI_MODEL', 'gpt-4o').strip() or 'gpt-4o'
     GROQ_API_KEY_1: str = os.environ.get('GROQ_API_KEY_1', '').strip()
@@ -36,7 +36,7 @@ class Settings:
     FUTWORK_MAX_ATTEMPTS: str = os.environ.get("FUTWORK_MAX_ATTEMPTS", "").strip()
     FUTWORK_CALL_RATE_LIMIT: str = os.environ.get("FUTWORK_CALL_RATE_LIMIT", "").strip()
 
-    # Bolna Voice AI (primary calling engine for The Hindu)
+    # Bolna Voice AI (legacy fallback when Vaanii is not configured)
     BOLNA_API_KEY: str = os.environ.get("BOLNA_API_KEY", "").strip()
     BOLNA_AGENT_ID: str = os.environ.get("BOLNA_AGENT_ID", "").strip()
     BOLNA_BASE_URL: str = os.environ.get("BOLNA_BASE_URL", "https://api.bolna.ai").strip() or "https://api.bolna.ai"
@@ -58,8 +58,8 @@ class Settings:
         "VAANII_AUTO_REGISTER_WEBHOOK", "true"
     ).strip().lower()
     VAANII_AGENT_NAME: str = (
-        os.environ.get("VAANII_AGENT_NAME", "Hindu Bangalore Expo Agent").strip()
-        or "Hindu Bangalore Expo Agent"
+        os.environ.get("VAANII_AGENT_NAME", "Raffles Udaipur Agent").strip()
+        or "Raffles Udaipur Agent"
     )
     # immediate: create lead (manual) then POST /calls/make. auto: let Vaanii's campaign scheduler dial.
     VAANII_DIAL_MODE: str = os.environ.get("VAANII_DIAL_MODE", "immediate").strip().lower() or "immediate"

@@ -1,10 +1,10 @@
-# The Hindu Sales Intelligence
+# Raffles Udaipur Calling Intelligence
 
-Web app for The Hindu calling campaigns. Backend is FastAPI; frontend is React.
+Web app for Raffles Udaipur AI calling campaigns. Backend is FastAPI; frontend is React.
 
 ## Calling engine: Vaanii AI
 
-Vaanii is used whenever `VAANII_API_KEY` and `VAANII_CAMPAIGN_ID` are both set; otherwise the app falls back to Bolna.
+Vaanii is used whenever `VAANII_API_KEY` and `VAANII_CAMPAIGN_ID` are both set.
 
 1. Copy the campaign id from the Vaanii dashboard (Agents → Campaigns → Copy Campaign ID).
 2. Set `VAANII_API_KEY`, `VAANII_CAMPAIGN_ID` and a random `VAANII_WEBHOOK_SECRET` (see `backend/env.example`).
@@ -15,10 +15,14 @@ Vaanii is used whenever `VAANII_API_KEY` and `VAANII_CAMPAIGN_ID` are both set; 
 `VAANII_DIAL_MODE=immediate` dials each lead as soon as it is pushed. `auto` only enrolls leads and lets the
 Vaanii campaign schedule the calls (better for very large uploads).
 
-## Bolna webhook (legacy)
+## Logins
 
-After the API is live, set the Bolna agent webhook to:
+`backend/seed_users.json` is the full user list and is re-synced on every boot (unlisted users are removed).
+Passwords come from the env vars named in each entry (`SEED_PASSWORD_RAFFLES`, `SEED_PASSWORD_CLARA_TECH`).
 
-`https://<your-api-host>/api/webhooks/bolna`
+## Deploy
+
+- API: Render (`render.yaml`). The GitHub workflow needs the `RENDER_API_KEY` and `RENDER_SERVICE_ID` secrets.
+- Frontend: Vercel (`frontend/vercel.json`), with `REACT_APP_BACKEND_URL` pointing at the API.
 
 Keep the API process always-on. A sleeping free host will drop background CSV jobs and inbound webhooks.

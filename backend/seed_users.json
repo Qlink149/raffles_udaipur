@@ -1,15 +1,15 @@
 [
   {
-    "email": "teamhindu",
-    "username": "The_Hindu",
-    "password": "Welcome@2026",
-    "full_name": "The_Hindu",
+    "email": "raffles_udaipur",
+    "username": "Raffles_Udaipur",
+    "password_env": "SEED_PASSWORD_RAFFLES",
+    "full_name": "Raffles Udaipur",
     "role": "admin"
   },
   {
     "email": "clara_tech",
     "username": "Clara_Tech",
-    "password": "riteshseema",
+    "password_env": "SEED_PASSWORD_CLARA_TECH",
     "full_name": "Clara_Tech",
     "role": "admin"
   }

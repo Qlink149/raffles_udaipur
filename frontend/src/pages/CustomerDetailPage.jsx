@@ -181,9 +181,9 @@ const CustomerDetailPage = () => {
 
   const handleWhatsAppClick = () => {
     const customerName = lead?.first_name && lead.first_name !== "" ? lead.first_name : "there";
-    const projectName = lead?.project && lead.project !== "" ? lead.project : "The Hindu";
+    const projectName = lead?.project && lead.project !== "" ? lead.project : "your upcoming stay";
     const message = encodeURIComponent(
-      `Hello ${customerName}! I'm reaching out from The Hindu regarding ${projectName}. Based on your interest, I'd love to share some exciting options that match your preferences. Would you be available for a quick call?`
+      `Hello ${customerName}! This is the Raffles Udaipur team reaching out regarding ${projectName}. Would you be available for a quick call?`
     );
     window.open(`https://wa.me/?text=${message}`, "_blank");
     toast.success("WhatsApp message prepared!", {

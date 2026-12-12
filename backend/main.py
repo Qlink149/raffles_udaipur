@@ -128,20 +128,20 @@ async def startup_db_client():
 
     if not settings.MONGO_URL:
         logger.error("MONGO_URL is not set — database operations will fail")
-        logger.info("Backend started — The Hindu Sales Intelligence API (serverless ready)")
+        logger.info("Backend started — Raffles Udaipur Calling Intelligence API (serverless ready)")
         return
     try:
         await connect_to_mongo()
     except Exception as e:
         logger.error("MongoDB connection failed at startup: %s", e)
-        logger.info("Backend started — The Hindu Sales Intelligence API (serverless ready)")
+        logger.info("Backend started — Raffles Udaipur Calling Intelligence API (serverless ready)")
         return
     try:
         await initialize_db()
     except Exception as e:
         # Non-fatal: indexes/seed may fail (e.g. Atlas write quota). Reads still work.
         logger.warning("Database initialization skipped (non-fatal): %s", e)
-    logger.info("Backend started — The Hindu Sales Intelligence API (serverless ready)")
+    logger.info("Backend started — Raffles Udaipur Calling Intelligence API (serverless ready)")
 
 
 @app.on_event("shutdown")
@@ -155,7 +155,7 @@ async def shutdown_db_client():
 
 @app.api_route("/", methods=["GET", "HEAD"])
 async def root():
-    return {"status": "ok", "service": "hindu-sales-api"}
+    return {"status": "ok", "service": "raffles-calling-api"}
 
 
 @app.api_route("/health", methods=["GET", "HEAD"])

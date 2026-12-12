@@ -194,8 +194,8 @@ _AGENT_LABEL_PREFIXES = frozenset(
         "bot",
         "प्रिया",
         "idac",
-        "the hindu",
-        "hindu",
+        "raffles",
+        "raffles udaipur",
     }
 )
 

@@ -8,8 +8,8 @@ const VARIANT_CLASS = {
 };
 
 /**
- * Official The Hindu wordmark. On dark surfaces (`darkBackground`), invert to a
- * light mark. On light surfaces, show the asset as-is.
+ * Brand wordmark. On dark surfaces (`darkBackground`), invert to a light mark.
+ * On light surfaces, show the asset as-is. Without a logo asset, renders the name as text.
  */
 export default function BrandLogo({
   variant = "sidebar",

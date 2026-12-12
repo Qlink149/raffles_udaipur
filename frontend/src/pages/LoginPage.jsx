@@ -170,7 +170,7 @@ const LoginPage = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="login-input h-12 w-full rounded-xl px-11 text-sm outline-none transition"
-                      placeholder="Team Hindu"
+                      placeholder="Raffles Udaipur"
                       required
                       data-testid="login-email-input"
                     />

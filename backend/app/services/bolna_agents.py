@@ -11,17 +11,8 @@ from ..core.config import settings
 
 logger = logging.getLogger(__name__)
 
-# Explicit allowlist. Outbound still uses BOLNA_FROM_PHONE for every agent.
-VISIBLE_AGENTS: List[Dict[str, str]] = [
-    {
-        "id": "2459701f-ef45-458e-9301-ef1e44d3f36a",
-        "name": "Hindu- Pre Event",
-    },
-    {
-        "id": "663b03aa-0f2a-475e-8db5-e5faeccc3e84",
-        "name": "Hindu On Day Version 3.0",
-    },
-]
+# Explicit allowlist on top of BOLNA_AGENT_ID. Outbound still uses BOLNA_FROM_PHONE for every agent.
+VISIBLE_AGENTS: List[Dict[str, str]] = []
 
 
 def allowed_agent_ids() -> List[str]:
@@ -68,7 +59,7 @@ def _catalog_row(agent_id: str, status: str = "processed") -> Dict[str, str]:
 
 
 async def list_bolna_agents() -> List[Dict[str, str]]:
-    """Return the Hindu calling agents enabled for this workspace."""
+    """Return the Bolna calling agents enabled for this workspace."""
     catalog_ids = allowed_agent_ids()
     if not catalog_ids:
         return []
