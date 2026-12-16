@@ -2,6 +2,7 @@ import asyncio
 import hmac
 import json
 import logging
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -831,6 +832,18 @@ async def bolna_webhook(
     return await _process_calling_webhook(normalized, db, request)
 
 
+def _parse_utc(value: Any) -> Optional[datetime]:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt
+
+
 # call_sid -> [lock, holders]; serializes webhook + reconciler ingest of the same call.
 _vaanii_ingest_locks: Dict[str, List[Any]] = {}
 
@@ -843,6 +856,12 @@ async def ingest_vaanii_call(db, call: Dict[str, Any]) -> Dict[str, Any]:
         return {"status": "ignored", "reason": "missing call id"}
     if normalized["campaignId"] != settings.VAANII_CAMPAIGN_ID:
         return {"status": "ignored", "reason": "other campaign", "call_sid": call_sid}
+    cutoff = settings.vaanii_ignore_calls_before
+    if cutoff is not None:
+        raw = unwrap_vaanii_call(call)
+        started = _parse_utc(raw.get("created_at") or raw.get("started_at"))
+        if started is not None and started < cutoff:
+            return {"status": "ignored", "reason": "before cutoff", "call_sid": call_sid}
     # Vaanii dashboard browser test calls carry lead_number "browser" and no real phone.
     if len(normalize_phone(normalized["contextDetails"]["recipientPhoneNumber"])) != 10:
         return {"status": "ignored", "reason": "no phone number", "call_sid": call_sid}

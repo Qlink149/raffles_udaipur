@@ -1,5 +1,8 @@
 import os
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Optional
+
 from dotenv import load_dotenv
 
 ROOT_DIR = Path(__file__).parent.parent.parent
@@ -67,6 +70,8 @@ class Settings:
     VAANII_RECONCILE_INTERVAL_SECONDS: str = os.environ.get(
         "VAANII_RECONCILE_INTERVAL_SECONDS", "300"
     ).strip()
+    # ISO timestamp; calls that started earlier are never ingested (purged test calls).
+    VAANII_IGNORE_CALLS_BEFORE: str = os.environ.get("VAANII_IGNORE_CALLS_BEFORE", "").strip()
     # Public base URL of this API (used to build the webhook URL registered on Vaanii).
     PUBLIC_API_URL: str = (
         os.environ.get("PUBLIC_API_URL", "").strip()
@@ -159,6 +164,20 @@ class Settings:
     def vaanii_reconcile_interval_seconds(self) -> int:
         value = Settings._optional_int(self.VAANII_RECONCILE_INTERVAL_SECONDS)
         return 300 if value is None else max(0, value)
+
+    @property
+    def vaanii_ignore_calls_before(self) -> Optional[datetime]:
+        """Naive UTC cutoff from VAANII_IGNORE_CALLS_BEFORE, or None when unset/invalid."""
+        raw = self.VAANII_IGNORE_CALLS_BEFORE
+        if not raw:
+            return None
+        try:
+            dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+        return dt
 
     @property
     def vaanii_auto_register_webhook(self) -> bool:
